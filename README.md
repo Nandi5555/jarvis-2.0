@@ -94,6 +94,7 @@ Starter settings to copy into `~/Jarvis/Data/settings.json`: [Classic](docs/sett
 - Modified by Eric Tech, 2026-11-22: renamed, second brain, updater off
 - Jarvis 2.0 by Nandi Vardhan ([Nandi5555/jarvis-2.0](https://github.com/Nandi5555/jarvis-2.0)), 2026-11-30: removed the talk slides,
   promo art, one-line installers and update feed; pointed links at this repo; rewrote this README
+- Copyright © 2026 Nandi Vardhan for the Jarvis 2.0 changes; the original work is by Ken Kai and Eric Tech
 - License: [AGPL-3.0](LICENSE). If you share or host a changed version, you must share its source too
 - Other licenses: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
 

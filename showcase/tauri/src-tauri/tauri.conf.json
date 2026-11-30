@@ -2,7 +2,7 @@
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Jarvis",
   "version": "0.2.12",
-  "identifier": "com.erictech.jarvis",
+  "identifier": "in.co.cueflow.jarvis",
   "build": {
     "frontendDist": "../dist"
   },
@@ -17,6 +17,8 @@
   "bundle": {
     "active": true,
     "targets": "all",
+    "publisher": "Cueflow.co.in",
+    "copyright": "Copyright © 2026 Nandi Vardhan. Based on Roamies by Ken Kai. AGPL-3.0.",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

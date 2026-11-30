@@ -1,6 +1,7 @@
 {
   "name": "jarvis-sidekick",
-  "description": "The Jarvis agent: a Node sidecar for the Jarvis desktop app (based on Roamies)",
+  "description": "The Jarvis agent: a Node sidecar for the Jarvis 2.0 desktop app (based on Roamies by Ken Kai)",
+  "author": "Nandi Vardhan (Cueflow.co.in)",
   "private": true,
   "license": "AGPL-3.0-only",
   "repository": {

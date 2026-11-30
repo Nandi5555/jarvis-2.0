@@ -2,7 +2,7 @@
 
 Effective date: 10 November 2026
 
-Jarvis is an open-source desktop app, a modified version of Roamies by Ken Kai. This page says, in plain words, what
+Jarvis 2.0 is an open-source desktop app by Nandi Vardhan (Cueflow.co.in), a modified version of Roamies by Ken Kai. This page says, in plain words, what
 data Jarvis handles and where it goes.
 
 ## The short version
