@@ -1,5 +1,7 @@
 # Jarvis 2.0
 
+By Nandi Vardhan (Cueflow.co.in).
+
 A desktop AI companion for macOS (Windows and Linux builds too). Hold a key and talk: it sees your screen, answers out
 loud, points, draws and clicks, and works from a folder of your own notes (the "second brain").
 
@@ -90,7 +92,7 @@ Starter settings to copy into `~/Jarvis/Data/settings.json`: [Classic](docs/sett
 - Based on [Roamies](https://github.com/KenKaiii/Roamies) by Ken Kai
 - Agent: Ken Kai's [gg-framework](https://github.com/KenKaiii/gg-framework)
 - Modified by Eric Tech, 2026-11-22: renamed, second brain, updater off
-- Modified by Nandi5555 ([jarvis-2.0](https://github.com/Nandi5555/jarvis-2.0)), 2026-11-30: removed the talk slides,
+- Jarvis 2.0 by Nandi Vardhan ([Nandi5555/jarvis-2.0](https://github.com/Nandi5555/jarvis-2.0)), 2026-11-30: removed the talk slides,
   promo art, one-line installers and update feed; pointed links at this repo; rewrote this README
 - License: [AGPL-3.0](LICENSE). If you share or host a changed version, you must share its source too
 - Other licenses: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
