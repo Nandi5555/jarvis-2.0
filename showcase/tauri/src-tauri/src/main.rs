@@ -1857,6 +1857,10 @@ fn handle_sidecar(app: &AppHandle, msg: Value) {
                 to_voice(app, &json!({ "cmd": "mute", "on": mute }));
                 let sound = msg.get("sound").and_then(Value::as_bool).unwrap_or(true);
                 to_voice(app, &json!({ "cmd": "sound", "on": sound }));
+                // Which mic "Hey Jarvis" listens on, sent before the wake word starts: Bluetooth earphones when they're the
+                // default (true, the default), or the built-in mic while they are (false). macOS helper only.
+                let earphones = msg.get("wakeEarphones").and_then(Value::as_bool).unwrap_or(true);
+                to_voice(app, &json!({ "cmd": "wake_earphones", "on": earphones }));
                 let wake = msg.get("wake").and_then(Value::as_bool).unwrap_or(false);
                 to_voice(app, &json!({ "cmd": "wake", "on": wake }));
                 let name = msg.get("wakeName").and_then(Value::as_str).unwrap_or("");

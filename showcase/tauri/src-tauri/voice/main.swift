@@ -368,7 +368,10 @@ final class Feed {
 }
 
 // Wake listening keeps the mic open. On a Bluetooth headset that drops it (AirPods too) to call-quality sound for as
-// long as it's on, so it listens on the built-in mic instead. A mic picked in the panel is used for everything.
+// long as it's on. With the panel's "Earphones mic for wake word" on (the default) it listens through the earphones
+// anyway, so "Hey Jarvis" is heard from across the room, and moves to the built-in mic by itself when they disconnect
+// (the default input changes). Off, it listens on the built-in mic while earphones are the default, keeping their sound
+// at full quality. A mic picked in the panel is used for everything.
 enum InputDevice {
     private static func addr(_ sel: AudioObjectPropertySelector, _ scope: AudioObjectPropertyScope = kAudioObjectPropertyScopeGlobal) -> AudioObjectPropertyAddress {
         AudioObjectPropertyAddress(mSelector: sel, mScope: scope, mElement: kAudioObjectPropertyElementMain)
@@ -419,9 +422,24 @@ enum InputDevice {
         let uid = { (d: AudioDeviceID?) in d.flatMap { text($0, kAudioDevicePropertyDeviceUID) } ?? "" }
         return ["type": "mics", "list": mics, "default": uid(defaultInput()), "auto": uid(forWake() ?? defaultInput()), "chosen": chosen ?? ""]
     }
-    /// The built-in mic when the default input is Bluetooth; nil means use the default.
+    /// What the picker would show (the mics, the default and automatic's pick), to tell a real change from a repeat.
+    static func signature(_ l: [String: Any] = list()) -> String {
+        let mics = (l["list"] as? [[String: String]] ?? []).map { "\($0["id"] ?? "")=\($0["name"] ?? "")" }
+        return mics.joined(separator: ",") + "|\(l["default"] as? String ?? "")|\(l["auto"] as? String ?? "")"
+    }
+    /// Wake listening through Bluetooth earphones when they're the default mic ({"cmd":"wake_earphones"}).
+    static var wakeOnEarphones = true
+    /// Whether the default input is a Bluetooth mic (earphones, AirPods, a headset).
+    static func defaultIsBluetooth() -> Bool {
+        guard let dev = defaultInput(), let t = transport(dev) else { return false }
+        return t == kAudioDeviceTransportTypeBluetooth || t == kAudioDeviceTransportTypeBluetoothLE
+    }
+    /// Wake listening moves off the default mic onto the built-in one only while the default is Bluetooth and the
+    /// earphones mic is switched off.
+    static func wakeUsesBuiltIn(defaultIsBluetooth: Bool, earphones: Bool) -> Bool { defaultIsBluetooth && !earphones }
+    /// The built-in mic when wake listening should stay off the Bluetooth default; nil means use the default.
     static func forWake() -> AudioDeviceID? {
-        guard let dev = defaultInput(), let t = transport(dev), t == kAudioDeviceTransportTypeBluetooth || t == kAudioDeviceTransportTypeBluetoothLE else { return nil }
+        guard wakeUsesBuiltIn(defaultIsBluetooth: defaultIsBluetooth(), earphones: wakeOnEarphones) else { return nil }
         return all().first { transport($0) == kAudioDeviceTransportTypeBuiltIn && hasInput($0) }
     }
     /// The default input as this process sees it now, if it's a live mic.
@@ -1138,7 +1156,7 @@ final class Voice {
         wakeAt = now; heardAt = now; voiceAt = now
         let device = InputDevice.forListening()
         startAudio(device: device)
-        if phase == .wake { wakeLog("listening\(device == nil ? "" : InputDevice.picked() != nil ? " on the picked mic" : " on the built-in mic (the default input is Bluetooth)")") }
+        if phase == .wake { wakeLog("listening\(device == nil ? (InputDevice.defaultIsBluetooth() ? " on the earphones mic" : "") : InputDevice.picked() != nil ? " on the picked mic" : " on the built-in mic (the default input is Bluetooth)")") }
     }
 
     /// Another mic was picked: wake listening, or a mic kept open between takes, starts again on it next time.
@@ -1660,6 +1678,17 @@ if args.contains("--test-mics") {
     check("the default is the built-in: tried once by name", InputDevice.tries(picked: nil, current: 4, builtIn: 4) == [nil, 4])
     check("no live default: straight to the built-in", InputDevice.tries(picked: nil, current: nil, builtIn: 4) == [nil, 4])
     check("nothing else to try", InputDevice.tries(picked: nil, current: nil, builtIn: nil) == [nil])
+    check("earphones mic on: wake listens through the Bluetooth default", !InputDevice.wakeUsesBuiltIn(defaultIsBluetooth: true, earphones: true))
+    check("earphones mic off: wake moves to the built-in mic", InputDevice.wakeUsesBuiltIn(defaultIsBluetooth: true, earphones: false))
+    check("no earphones: wake uses the default, switch on", !InputDevice.wakeUsesBuiltIn(defaultIsBluetooth: false, earphones: true))
+    check("no earphones: wake uses the default, switch off", !InputDevice.wakeUsesBuiltIn(defaultIsBluetooth: false, earphones: false))
+    check("the switch starts on", InputDevice.wakeOnEarphones)
+    let two: [String: Any] = ["list": [["id": "a", "name": "MacBook Air Microphone"], ["id": "b", "name": "AirPods Pro"]], "default": "b", "auto": "b"]
+    let one: [String: Any] = ["list": [["id": "a", "name": "MacBook Air Microphone"]], "default": "a", "auto": "a"]
+    check("earphones connecting changes the picker's list", InputDevice.signature(two) != InputDevice.signature(one))
+    check("the same list again is no change", InputDevice.signature(two) == InputDevice.signature(two))
+    var picked = two; picked["default"] = "a"
+    check("a new default is a change", InputDevice.signature(picked) != InputDevice.signature(two))
     exit(bad == 0 ? 0 : 1)
 }
 // --test-clicks: which clicks count as changing the screen, with made-up element roles; exits 1 on a failure.
@@ -1771,6 +1800,12 @@ Thread.detachNewThread {
         case "mic":
             let id = (msg["id"] as? String).flatMap { $0.isEmpty ? nil : $0 }
             DispatchQueue.main.async { if InputDevice.chosen != id { InputDevice.chosen = id; log("mic: \(id ?? "automatic")"); voice.micChanged() } }
+        // The panel's "Earphones mic for wake word": listen for "Hey Jarvis" through Bluetooth earphones (true), or
+        // on the built-in mic while they're the default (false).
+        case "wake_earphones":
+            if let on = msg["on"] as? Bool {
+                DispatchQueue.main.async { if InputDevice.wakeOnEarphones != on { InputDevice.wakeOnEarphones = on; log("wake on earphones: \(on ? "on" : "off")"); voice.micChanged() } }
+            }
         default: break
         }
     }
@@ -1785,6 +1820,27 @@ for sig in [SIGTERM, SIGINT, SIGHUP] {
     src.setEventHandler { OutputMute.end(); exit(0) }
     src.resume()
     signalSources.append(src)
+}
+// Mics coming or going (AirPods connected, a wired or USB headset plugged in) or a new default: the panel's picker gets
+// the list again, so it shows what's there now without reopening the panel. A burst of changes (Bluetooth sends
+// several) goes out once, and only when the list, the default or automatic's pick really changed.
+var micsSent = InputDevice.signature()
+var micsPending: DispatchWorkItem?
+for sel in [kAudioHardwarePropertyDevices, kAudioHardwarePropertyDefaultInputDevice] {
+    var a = AudioObjectPropertyAddress(mSelector: sel, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
+    AudioObjectAddPropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &a, DispatchQueue.main) { _, _ in
+        micsPending?.cancel()
+        let w = DispatchWorkItem {
+            let l = InputDevice.list()
+            let sig = InputDevice.signature(l)
+            guard sig != micsSent else { return }
+            micsSent = sig
+            log("mics changed: \((l["list"] as? [Any])?.count ?? 0) mics")
+            emit(l)
+        }
+        micsPending = w
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6, execute: w)
+    }
 }
 emit(["type": "ready", "engine": voice.engineName, "dryRun": dryRun])
 // An app run loop (no Dock icon) so the drawing panels get mouse events.
